@@ -1,0 +1,129 @@
+VERSION = 1,
+
+option SMB_ManagerServer.PlayersCommand
+{
+    type = enum,
+    numValues = 3,
+    default = 3,
+    page = SMB_ManagerServer,
+    translation = SMB_ManagerServer_Players,
+    valueTranslation = SMB_ManagerServer_PlayerAccess,
+}
+
+option SMB_ManagerServer.PlayersOffline24
+{
+    type = boolean,
+    default = true,
+    page = SMB_ManagerServer,
+    translation = SMB_ManagerServer_PlayersOffline24,
+}
+
+option SMB_ManagerServer.SetHours
+{
+    type = boolean,
+    default = true,
+    page = SMB_ManagerServer,
+    translation = SMB_ManagerServer_SetHours,
+
+}
+
+option SMB_ManagerServer.GetHours
+{
+    type = boolean,
+    default = true,
+    page = SMB_ManagerServer,
+    translation = SMB_ManagerServer_GetHours,
+
+}
+
+option SMB_ManagerServer.PresenceJoinNoticeEnabled
+{
+    type = boolean,
+    default = true,
+    page = SMB_ManagerServer,
+    translation = SMB_ManagerServer_PresenceJoinNoticeEnabled,
+}
+
+option SMB_ManagerServer.PresenceJoinNoticeTemplate
+{
+    type = string,
+    default =,
+    page = SMB_ManagerServer,
+    translation = SMB_ManagerServer_PresenceJoinNoticeTemplate,
+}
+
+option SMB_ManagerServer.PresenceLeaveNoticeEnabled
+{
+    type = boolean,
+    default = true,
+    page = SMB_ManagerServer,
+    translation = SMB_ManagerServer_PresenceLeaveNoticeEnabled,
+}
+
+option SMB_ManagerServer.PresenceLeaveNoticeTemplate
+{
+    type = string,
+    default =,
+    page = SMB_ManagerServer,
+    translation = SMB_ManagerServer_PresenceLeaveNoticeTemplate,
+}
+
+option SMB_ManagerServer.EnableModWatch
+{
+    type = boolean,
+    default = true,
+    page = SMB_ManagerServer,
+    translation = SMB_ManagerServer_EnableModWatch,
+}
+
+option SMB_ManagerServer.WorkshopPollingIntervalMinutes
+{
+    type = integer,
+    default = 5,
+    min=1,
+    max=100,
+    page = SMB_ManagerServer,
+    translation = SMB_ManagerServer_WorkshopPollingIntervalMinutes,
+}
+
+option SMB_ManagerServer.WorkshopAutoRestart
+{
+    type = boolean,
+    default = false,
+    page = SMB_ManagerServer,
+    translation = SMB_ManagerServer_WorkshopAutoRestart,
+}
+
+option SMB_ManagerServer.RestartDelayMinutes
+{
+    type = integer,
+    default = 5,
+    min = 1,
+    max = 60,
+    page = SMB_ManagerServer,
+    translation = SMB_ManagerServer_RestartDelayMinutes,
+}
+
+option SMB_ManagerServer.GuardVehicleCommands
+{
+    type = boolean,
+    default = true,
+    page = SMB_ManagerServer,
+    translation = SMB_ManagerServer_GuardVehicleCommands,
+}
+
+option SMB_ManagerServer.GuardPlayerCommands
+{
+    type = boolean,
+    default = true,
+    page = SMB_ManagerServer,
+    translation = SMB_ManagerServer_GuardPlayerCommands,
+}
+
+option SMB_ManagerServer.GuardWorldCommands
+{
+    type = boolean,
+    default = true,
+    page = SMB_ManagerServer,
+    translation = SMB_ManagerServer_GuardWorldCommands,
+}

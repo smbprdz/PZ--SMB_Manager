@@ -1,0 +1,14 @@
+name=SMB Manager Server
+id=SMB_ManagerServer
+description=Live server operations and observability for Project Zomboid.
+author=SIMBAproduz
+version=0.23.0
+modversion=0.23.0
+require=\ZombieBuddy,SMB_Manager
+url=https://simbaproduz.com
+poster=poster.png
+icon=icon.png
+zomboidversion=42
+javaJarFile=media/java/SMB_ManagerServer.jar
+javaPkgName=com.simbaproduz.managerserver.runtime
+ZBVersionMin=2.3.4

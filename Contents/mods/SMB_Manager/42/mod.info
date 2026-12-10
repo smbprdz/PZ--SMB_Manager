@@ -1,0 +1,15 @@
+name=SMB Manager
+id=SMB_Manager
+description=Vanilla-style organization and loading controls for Project Zomboid mods.
+author=SIMBAproduz
+version=0.2.0
+modversion=0.2.0
+require=\ZombieBuddy
+incompatible=\ModLoadOrderSorter_b42,\ModManager,\ModInfoQoL,\twistimso,\twistresting,\twistqolrr,\errorMagnifier,\ClientModsToServer,\ChuckleberryFinnAlertSystem,\mapmodmanager
+url=https://simbaproduz.com
+poster=poster.png
+icon=icon.png
+zomboidversion=42
+javaJarFile=media/java/SMB_Manager.jar
+javaPkgName=com.simbaproduz.manager.runtime
+ZBVersionMin=2.3.4
