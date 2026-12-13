@@ -4,6 +4,7 @@
 --                     |
 
 require "SMB_ManagerServer/SMB_ManagerServerPlayerHistory"
+require "SMB_ManagerServer/SMB_ManagerServerStorage"
 require "SMB_ManagerServer/SMB_ManagerServerAudit"
 SMBManagerServerStaffServer = {} -- Policy A, one persistent authority domain; no client-owned authority.
 local S = SMBManagerServerStaffServer -- Server-only namespace.
@@ -37,13 +38,12 @@ local function hasEntries(values)
     return false
 end
 local function migrate(path)
-    local history=SMBManagerServerPlayerHistory
-    if type(history)=="table" and type(history.smbMigrate4223)=="function" then history.smbMigrate4223(path,true,"lf") end
+    SMBManagerServerStorage.smbMigrate(path,true,"lf")
 end
 local function read(path,max)
     migrate(path)
     local ok,text=pcall(function()
-        local r=getFileReader(path,false)
+        local r=SMBManagerServerStorage.smbReader(path)
         if not r then return nil end
         local rows,bytes={},0
         while true do
@@ -60,7 +60,7 @@ end
 local function append(text)
     migrate(S.STORE)
     return pcall(function()
-        local w=getFileWriter(S.STORE,true,true)
+        local w=SMBManagerServerStorage.smbWriter(S.STORE,true)
         if not w then error("staff_write_unavailable") end
         w:write(text);w:close()
     end)
@@ -97,9 +97,9 @@ local function decode(text)
     return snapshot(grants)==text and grants or nil
 end
 local function smbStoreExists()
-    if type(cacheFileExists)~="function" then return nil end
+    if not SMBManagerServerStorage.smbAvailable() then return nil end
     migrate(S.STORE)
-    local ok,exists=pcall(cacheFileExists,S.STORE)
+    local ok,exists=pcall(SMBManagerServerStorage.smbExists,S.STORE)
     if ok and type(exists)=="boolean" then return exists end
     return nil
 end

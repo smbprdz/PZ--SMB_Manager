@@ -36,7 +36,6 @@ import java.util.zip.ZipOutputStream;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
-import zombie.Lua.LuaManager;
 
 final class ManagerServerAuditRetention {
     static final String SCHEMA = "smb-manager-server-audit-monthly-v1";
@@ -164,9 +163,9 @@ final class ManagerServerAuditRetention {
     }
 
     static String smbStart(boolean dryRun) {
-        String root = LuaManager.getLuaCacheDir();
-        if (root == null || root.isBlank()) return "error:retention_root_unavailable";
-        return smbStartAt(Path.of(root), dryRun, System.currentTimeMillis(), FILE_IO);
+        Path root = ManagerServerStorage.smbRoot();
+        if (root == null) return "error:retention_root_unavailable";
+        return smbStartAt(root, dryRun, System.currentTimeMillis(), FILE_IO);
     }
 
     static String smbStatus() {

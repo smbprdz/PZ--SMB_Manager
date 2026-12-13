@@ -27,7 +27,6 @@ import java.util.concurrent.locks.ReentrantLock;
 import java.util.regex.Pattern;
 import org.json.JSONException;
 import org.json.JSONObject;
-import zombie.Lua.LuaManager;
 
 public final class ManagerServerAuditArchive {
     private static final String MANAGER_DIRECTORY = "SMB_ManagerServer";
@@ -332,11 +331,7 @@ public final class ManagerServerAuditArchive {
 
     private static Path smbLuaRoot() {
         try {
-            String value = LuaManager.getLuaCacheDir();
-            if (value == null || value.isBlank()) {
-                return null;
-            }
-            return Path.of(value);
+            return ManagerServerStorage.smbRoot();
         } catch (RuntimeException | LinkageError failure) {
             return null;
         }

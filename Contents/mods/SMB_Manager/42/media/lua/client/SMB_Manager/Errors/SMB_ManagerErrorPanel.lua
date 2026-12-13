@@ -1041,11 +1041,24 @@ function SMBManager.ErrorPanel:onFolder(button)
     if not root then
         return
     end
+    local opened = false
     if type(isDesktopOpenSupported) == "function"
             and isDesktopOpenSupported() then
-        pcall(showFolderInDesktop, root)
+        opened = pcall(showFolderInDesktop, root)
     elseif type(openUrl) == "function" then
-        pcall(openUrl, root)
+        opened = pcall(openUrl, root)
+    end
+    if not opened then
+        self:smbShowFolderPath(root)
+    end
+end
+
+function SMBManager.ErrorPanel:smbShowFolderPath(root)
+    local text = getText("UI_SMB_Manager_ErrorFolderPath", tostring(root))
+    if luautils and luautils.okModal then
+        luautils.okModal(text, true, 520, 150)
+    else
+        print("SMB Manager: " .. text)
     end
 end
 

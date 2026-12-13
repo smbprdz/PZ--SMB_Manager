@@ -4,6 +4,7 @@
 --                     |
 
 if type(isServer) == "function" and isServer() then return end
+require "SMB_Manager/SMB_ManagerStorage"
 require "ISUI/ISPanelJoypad"
 require "OptionScreens/ModSelector/ModInfoPanel"
 require "SMB_Manager/Mods/SMB_ManagerTags"
@@ -209,7 +210,7 @@ local function smbDetailsGetWorkshopID(modInfo)
 end
 
 local function smbWorkshopLoadCache()
-    local reader = getFileReader(SMB_MANAGER_WORKSHOP_CACHE_FILE, false)
+    local reader = SMBManagerStorage.smbReader(SMB_MANAGER_WORKSHOP_CACHE_FILE)
     if not reader then
         return
     end
@@ -241,7 +242,7 @@ local function smbWorkshopSaveCache()
         end
     end
     table.sort(workshopIDs)
-    local writer = getFileWriter(SMB_MANAGER_WORKSHOP_CACHE_FILE, true, false)
+    local writer = SMBManagerStorage.smbWriter(SMB_MANAGER_WORKSHOP_CACHE_FILE)
     if not writer then
         return false
     end
@@ -267,13 +268,13 @@ local function smbWorkshopNotesLoadCache()
     end
     local translated = language == "PTBR"
     if translated then
-        local translatedReader = getFileReader(SMB_MANAGER_WORKSHOP_NOTES_PTBR_FILE, false)
+        local translatedReader = SMBManagerStorage.smbReader(SMB_MANAGER_WORKSHOP_NOTES_PTBR_FILE)
         if translatedReader then
             translatedReader:close()
             cacheFile = SMB_MANAGER_WORKSHOP_NOTES_PTBR_FILE
         end
     end
-    local reader = getFileReader(cacheFile, false)
+    local reader = SMBManagerStorage.smbReader(cacheFile)
     if not reader then
         return false
     end

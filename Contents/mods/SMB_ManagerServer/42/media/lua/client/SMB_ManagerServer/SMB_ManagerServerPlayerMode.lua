@@ -22,25 +22,6 @@ local function debugOptions()
     return options
 end
 
-local function smbGameVersion()
-    if type(getCore) ~= "function" then
-        return nil
-    end
-    local core = getCore()
-    if core == nil or type(core.getVersionNumber) ~= "function" then
-        return nil
-    end
-    return core:getVersionNumber()
-end
-
-local function smbCanSetAdminTag(version)
-    if type(version) ~= "string" then
-        return false
-    end
-    local minor = tonumber(version:match("^42%.(%d+)%.") or version:match("^42%.(%d+)$"))
-    return minor ~= nil and minor >= 20 and minor <= 22
-end
-
 local function localPlayer()
     if type(getPlayer) ~= "function" then
         return nil
@@ -50,6 +31,20 @@ local function localPlayer()
         return nil
     end
     return player
+end
+
+local function smbTagSettable(player)
+    if player == nil or type(player.setShowAdminTag) ~= "function" or type(player.isShowAdminTag) ~= "function" then
+        return false
+    end
+    local ok, settable = pcall(function()
+        local before = player:isShowAdminTag() == true
+        player:setShowAdminTag(not before)
+        local after = player:isShowAdminTag() == true
+        player:setShowAdminTag(before)
+        return after ~= before
+    end)
+    return ok and settable == true
 end
 
 function M.smbAvailable()
@@ -93,17 +88,14 @@ function M.smbApply(mode)
     if not ok then
         return false, "debug_options_refused"
     end
-    local version = smbGameVersion()
-    if version == "42.22.2" and type(options.save) == "function" then
-        options:save()
+    if type(options.save) == "function" then
+        pcall(function() options:save() end)
     end
-    if smbCanSetAdminTag(version) then
-        local player = localPlayer()
-        if player ~= nil and type(player.setShowAdminTag) == "function" then
-            local applied = pcall(function() player:setShowAdminTag(not hide) end)
-            if applied and type(sendPlayerExtraInfo) == "function" then
-                pcall(sendPlayerExtraInfo, player)
-            end
+    local player = localPlayer()
+    if smbTagSettable(player) then
+        local applied = pcall(function() player:setShowAdminTag(not hide) end)
+        if applied and type(sendPlayerExtraInfo) == "function" then
+            pcall(sendPlayerExtraInfo, player)
         end
     end
     return true, mode
@@ -125,7 +117,7 @@ end
 
 function M.smbTooltipKey()
     local playerMode = M.smbCurrent() == M.PLAYER
-    if smbCanSetAdminTag(smbGameVersion()) then
+    if smbTagSettable(localPlayer()) then
         return playerMode and "UI_SMB_ManagerServer_ModePlayerTooltip" or "UI_SMB_ManagerServer_ModeAdminTooltip"
     end
     return playerMode and "UI_SMB_ManagerServer_ModePlayerDebugTooltip" or "UI_SMB_ManagerServer_ModeAdminDebugTooltip"

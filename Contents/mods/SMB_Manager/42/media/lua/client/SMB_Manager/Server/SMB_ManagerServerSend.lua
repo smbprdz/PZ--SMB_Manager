@@ -4,6 +4,7 @@
 --                     |
 
 if type(isServer) == "function" and isServer() then return end
+require "SMB_Manager/SMB_ManagerStorage"
 require "ISUI/ISButton"
 require "ISUI/ISTextEntryBox"
 require "ISUI/ISPanelJoypad"
@@ -44,7 +45,7 @@ local function smbSendValidDestination(destination)
 end
 
 local function smbSendLoad()
-    local reader = getFileReader(SMB_MANAGER_SEND_FILE, false)
+    local reader = SMBManagerStorage.smbReader(SMB_MANAGER_SEND_FILE)
     if not reader then
         return
     end
@@ -77,7 +78,7 @@ local function smbSendStore(destination)
     if not smbSendValidDestination(destination) then
         return false
     end
-    local writer = getFileWriter(SMB_MANAGER_SEND_FILE, true, false)
+    local writer = SMBManagerStorage.smbWriter(SMB_MANAGER_SEND_FILE)
     if not writer then
         return false
     end

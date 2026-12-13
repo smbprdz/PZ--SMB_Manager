@@ -1,24 +1,16 @@
 package com.simbaproduz.manager.runtime;
 
-import java.io.IOException;
-import java.io.InputStream;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
-import java.security.MessageDigest;
-import java.util.HexFormat;
-import java.util.Set;
 import java.util.TimeZone;
 import se.krka.kahlua.integration.annotations.LuaMethod;
 import zombie.core.Color;
+import zombie.core.textures.Texture;
 import zombie.network.GameServer;
 
 public final class ManagerEntrada {
     private static final String MODULE_ID = "com.simbaproduz.manager";
     private static final String CLOCK_NOME = "zombie.ui.Clock";
-    private static final String CLOCK_RECURSO = "zombie/ui/Clock.class";
-    private static final Set<String> CLOCK_AUDITADOS = Set.of(
-            "FCEE2809D09CC4B5F8C66B0AC855247441F4F6D4E6DC98D861D3DC042439CEC9",
-            "8596A2004C2C5B8965ED15EAA4C08EC318DD44E2623DC095D5635ADE8CB642A0");
     private static boolean iniciada;
     private static volatile boolean ativo;
     private static volatile boolean relogioPronto;
@@ -59,17 +51,18 @@ public final class ManagerEntrada {
         conferirRelogio();
     }
 
+    /**
+     * The clock turns on by what the game Clock has, not by the bytes of the
+     * class: the three methods the patches use and the three the stats page
+     * draws with, with their parameters and return types, and the alarm
+     * field, all read by plain reflection.
+     */
     private static void conferirRelogio() {
         Class<?> classe;
         try {
             classe = Class.forName(CLOCK_NOME, false, GameServer.class.getClassLoader());
         } catch (ClassNotFoundException | LinkageError erro) {
             recusarRelogio("Clock ausente nesta build");
-            return;
-        }
-        String impressao = impressao(classe);
-        if (impressao == null || !CLOCK_AUDITADOS.contains(impressao)) {
-            recusarRelogio("hash da classe fora dos auditados");
             return;
         }
         try {
@@ -80,6 +73,15 @@ public final class ManagerEntrada {
             if (metodos[0].getReturnType() != void.class || metodos[1].getReturnType() != Boolean.class
                     || metodos[2].getReturnType() != int[].class) {
                 recusarRelogio("retorno inesperado nos metodos do Clock");
+                return;
+            }
+            Method[] desenho = {
+                classe.getMethod("DrawTextureCol", Texture.class, double.class, double.class, Color.class),
+                classe.getMethod("getWidth"),
+                classe.getMethod("getHeight")};
+            if (desenho[0].getReturnType() != void.class || desenho[1].getReturnType() != Double.class
+                    || desenho[2].getReturnType() != Double.class) {
+                recusarRelogio("retorno inesperado nos metodos de desenho do Clock");
                 return;
             }
             Field campo = classe.getDeclaredField("isAlarmRinging");
@@ -95,19 +97,7 @@ public final class ManagerEntrada {
         }
         relogioPronto = true;
         relogio = "pronto";
-        avisar("relogio das estatisticas pronto (Clock conferido, patches do ZombieBuddy)");
-    }
-
-    private static String impressao(Class<?> classe) {
-        try (InputStream entrada = classe.getClassLoader().getResourceAsStream(CLOCK_RECURSO)) {
-            if (entrada == null) {
-                return null;
-            }
-            return HexFormat.of().withUpperCase().formatHex(
-                    MessageDigest.getInstance("SHA-256").digest(entrada.readAllBytes()));
-        } catch (IOException | java.security.NoSuchAlgorithmException | RuntimeException erro) {
-            return null;
-        }
+        avisar("relogio das estatisticas pronto (metodos e campo do Clock conferidos, patches do ZombieBuddy)");
     }
 
     private static void recusarRelogio(String razao) {

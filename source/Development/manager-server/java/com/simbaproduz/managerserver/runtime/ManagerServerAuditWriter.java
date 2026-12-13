@@ -15,7 +15,6 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.regex.Pattern;
-import zombie.Lua.LuaManager;
 
 final class ManagerServerAuditWriter {
     private static final String PREFIX = "SMB_ManagerServer/Audit/";
@@ -33,9 +32,9 @@ final class ManagerServerAuditWriter {
     private ManagerServerAuditWriter() { }
 
     static String smbWrite(String relative, String content, boolean append) {
-        String root = LuaManager.getLuaCacheDir();
-        if (root == null || root.isBlank()) return "error:audit_write_root_unavailable";
-        return smbWriteAt(Path.of(root), relative, content, append);
+        Path root = ManagerServerStorage.smbRoot();
+        if (root == null) return "error:audit_write_root_unavailable";
+        return smbWriteAt(root, relative, content, append);
     }
 
     static String smbWriteAt(Path root, String relative, String content, boolean append) {

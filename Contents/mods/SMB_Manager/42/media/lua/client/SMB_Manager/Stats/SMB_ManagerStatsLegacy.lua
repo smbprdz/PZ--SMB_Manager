@@ -6,6 +6,7 @@
 if type(isServer) == "function" and isServer() then
     return
 end
+require "SMB_Manager/SMB_ManagerStorage"
 
 SMBManager = SMBManager or {} -- Shared client namespace for the Manager.
 SMBManager.Stats = SMBManager.Stats or {} -- Statistics product surface.
@@ -303,10 +304,10 @@ local function smbLegacyCollectStrings(value, depth, output, seen)
 end
 
 local function smbLegacyRead(path)
-    if type(getFileReader) ~= "function" then
+    if not SMBManagerStorage.smbAvailable() then
         return nil
     end
-    local opened, reader = pcall(getFileReader, path, false)
+    local opened, reader = pcall(SMBManagerStorage.smbReader, path)
     if not opened or not reader then
         return nil
     end

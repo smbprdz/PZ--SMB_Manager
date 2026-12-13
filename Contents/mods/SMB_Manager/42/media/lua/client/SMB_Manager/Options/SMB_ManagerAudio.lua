@@ -4,6 +4,7 @@
 --                     |
 
 if type(isServer) == "function" and isServer() then return end
+require "SMB_Manager/SMB_ManagerStorage"
 require "ISUI/ISScrollingListBox"
 require "ISUI/ISTextEntryBox"
 require "ISUI/ISGameSoundVolumeControl"
@@ -109,7 +110,7 @@ function SMBManager.smbAudioPageGeometry(panelWidth, panelHeight)
 end
 
 local function smbAudioLoadState()
-    local reader = getFileReader(SMB_MANAGER_AUDIO_STATE_FILE, false)
+    local reader = SMBManagerStorage.smbReader(SMB_MANAGER_AUDIO_STATE_FILE)
     if not reader then
         return
     end
@@ -125,7 +126,7 @@ local function smbAudioLoadState()
 end
 
 local function smbAudioSaveState()
-    local writer = getFileWriter(SMB_MANAGER_AUDIO_STATE_FILE, true, false)
+    local writer = SMBManagerStorage.smbWriter(SMB_MANAGER_AUDIO_STATE_FILE)
     if not writer then
         return
     end

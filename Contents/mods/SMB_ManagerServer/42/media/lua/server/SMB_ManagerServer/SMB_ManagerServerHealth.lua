@@ -262,15 +262,24 @@ function SMBManagerServerHealth.smbReadCompatibility()
     if not buildToken then
         buildToken, buildSuffix = string.match(build, "^(%d+%.%d+%.%d+)(.*)$")
     end
-    local compatible = buildToken ~= nil and SMBManagerServerHealth.COMPATIBLE_BUILDS[buildToken] == true
+    local listed = buildToken ~= nil and SMBManagerServerHealth.COMPATIBLE_BUILDS[buildToken] == true
         and (buildSuffix == "" or string.match(buildSuffix, "^%s") ~= nil)
+    local javaReady = SMBManagerServerHealth.smbJavaReady()
     return {
         schema = SMBManagerServerHealth.SCHEMA,
         build = build,
         expectedBuild = SMBManagerServerHealth.EXPECTED_BUILD,
-        status = compatible and "compatible" or "incompatible",
-        source = "getCore().getVersion"
+        status = (listed or javaReady) and "compatible" or "incompatible",
+        source = javaReady and "java_targets" or "getCore().getVersion"
     }
+end
+
+function SMBManagerServerHealth.smbJavaReady()
+    if type(SMBManagerServer) ~= "table" or type(SMBManagerServer.smbJavaState) ~= "function" then
+        return false
+    end
+    local ok, ready = pcall(SMBManagerServer.smbJavaState)
+    return ok and ready == true
 end
 
 function SMBManagerServerHealth.smbBuild()

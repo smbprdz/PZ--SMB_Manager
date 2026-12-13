@@ -3,6 +3,7 @@ package com.simbaproduz.manager.runtime;
 import java.io.IOException;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
+import java.lang.reflect.Method;
 import java.net.HttpURLConnection;
 import java.net.URI;
 import java.net.URL;
@@ -34,6 +35,7 @@ final class ManagerWorkshopNotesService {
     private static final long REQUEST_SPACING_MILLIS = 150L;
     private static final String SCHEMA = "schema=1";
     private static final String CACHE_NAME = "SMB_Manager_WorkshopNotes.ini";
+    private static final String STORAGE_ID = "smb_manager";
     private static final Pattern REQUEST = Pattern.compile(
             "^([0-9]{1,20})=([0-9]{1,20})$");
     private static final Pattern ENTRY = Pattern.compile(
@@ -293,7 +295,11 @@ final class ManagerWorkshopNotesService {
         loaded = true;
         Path path = cachePath();
         if (!Files.exists(path, LinkOption.NOFOLLOW_LINKS)) {
-            return;
+            Path legacy = legacyCachePath();
+            if (legacy.equals(path) || !Files.exists(legacy, LinkOption.NOFOLLOW_LINKS)) {
+                return;
+            }
+            path = legacy;
         }
         if (Files.isSymbolicLink(path) || !Files.isRegularFile(path,
                 LinkOption.NOFOLLOW_LINKS)) {
@@ -351,9 +357,26 @@ final class ManagerWorkshopNotesService {
     }
 
     private static Path cachePath() {
-        String home = System.getProperty("user.home", ".");
-        return Path.of(home).resolve("Zomboid").resolve("Lua")
-                .resolve(CACHE_NAME);
+        Path modern = modernCachePath();
+        return modern != null ? modern : legacyCachePath();
+    }
+
+    private static Path legacyCachePath() {
+        String home = zombie.ZomboidFileSystem.instance.getCacheDir();
+        return Path.of(home).resolve("Lua").resolve(CACHE_NAME);
+    }
+
+    private static Path modernCachePath() {
+        try {
+            Method storage = zombie.ZomboidFileSystem.class.getMethod("getModStorageDir", String.class);
+            Object folder = storage.invoke(zombie.ZomboidFileSystem.instance, STORAGE_ID);
+            if (folder instanceof String text && !text.isBlank()) {
+                return Path.of(text).resolve(CACHE_NAME);
+            }
+            return null;
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError absent) {
+            return null;
+        }
     }
 
     private static long epochSeconds() {

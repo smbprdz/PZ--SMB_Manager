@@ -17,6 +17,7 @@ SMBManagerServer.historyObservationState = SMBManagerServer.historyObservationSt
 require "SMB_ManagerServer/SMB_ManagerServerClaims"
 require "SMB_ManagerServer/SMB_ManagerServerVehicleClaimPolicy"
 require "SMB_ManagerServer/SMB_ManagerServerClaimsRegistry"
+require "SMB_ManagerServer/SMB_ManagerServerStorage"
 require "SMB_ManagerServer/SMB_ManagerServerVehicleClaimPreview"
 require "SMB_ManagerServer/SMB_ManagerServerTerritory"
 require "SMB_ManagerServer/SMB_ManagerServerTerritoryServer"
@@ -166,7 +167,7 @@ function SMBManagerServer.smbAuthorized(player)
 end
 
 function SMBManagerServer.smbWriteHostCapability(value)
-    local writer = getFileWriter(SMBManagerServer.HOST_CAPABILITY_FILE, true, false)
+    local writer = SMBManagerServerStorage.smbWriter(SMBManagerServer.HOST_CAPABILITY_FILE)
     if not writer then
         return false
     end
@@ -177,7 +178,7 @@ end
 
 function SMBManagerServer.smbRotateHostCapability()
     SMBManagerServer.hostCapability = nil
-    if type(getRandomUUID) ~= "function" or type(getFileWriter) ~= "function" then
+    if type(getRandomUUID) ~= "function" or not SMBManagerServerStorage.smbAvailable() then
         return false
     end
     local value = getRandomUUID()

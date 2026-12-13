@@ -599,6 +599,7 @@
     "UI_SMB_Manager_ErrorDoEngine": "Se acontecer de novo, anote o que você estava fazendo e use Copiar completo ao pedir ajuda. Desativar mods não costuma resolver erros do próprio jogo.",
     "UI_SMB_Manager_ErrorDoInvolved": "Mods que estavam passando por ali (não foram eles que erraram): %1.",
     "UI_SMB_Manager_ErrorFolderTooltip": "Abre a pasta onde cada relatório fica salvo, para você anexar um arquivo.",
+    "UI_SMB_Manager_ErrorFolderPath": "Esta versão do jogo não deixa mod abrir pastas. Os relatórios ficam salvos aqui: %1",
     "UI_SMB_Manager_ErrorDiagnosis": "Diagnóstico",
     "UI_SMB_Manager_ErrorImpact": "Impacto",
     "UI_SMB_Manager_ErrorImpactHigh": "Alto: o que o mod fazia naquela hora não terminou",

@@ -3,6 +3,8 @@
 --  |    __)||  |__)/--|_| (_(_||_|/_
 --                     |
 
+require "SMB_ManagerServer/SMB_ManagerServerStorage"
+
 SMBManagerServerClaimsRegistry = SMBManagerServerClaimsRegistry or {} -- Server-only vehicle registry.
 SMBManagerServerClaimsRegistry.SCHEMA = 3 -- Transactional vehicle registry schema.
 SMBManagerServerClaimsRegistry.LEGACY_SCHEMA = 2 -- Read-only migration source schema.
@@ -218,14 +220,11 @@ local function smbClaimsRegistryMigrate(path)
     if path ~= SMBManagerServerClaimsRegistry.SNAPSHOT_FILE and path ~= SMBManagerServerClaimsRegistry.JOURNAL_FILE then
         return nil
     end
-    if type(SMBManagerServerPlayerHistory) ~= "table" or type(SMBManagerServerPlayerHistory.smbMigrate4223) ~= "function" then
-        return nil
-    end
-    return SMBManagerServerPlayerHistory.smbMigrate4223(path, path == SMBManagerServerClaimsRegistry.JOURNAL_FILE, "crlf")
+    return SMBManagerServerStorage.smbMigrate(path, path == SMBManagerServerClaimsRegistry.JOURNAL_FILE, "crlf")
 end
 
 local function smbClaimsRegistryExists(path)
-    local ok, reader = pcall(getFileReader, path, false)
+    local ok, reader = pcall(SMBManagerServerStorage.smbReader, path)
     if not ok or not reader then
         return false
     end
@@ -235,11 +234,11 @@ end
 
 local function smbClaimsRegistryReadLines(path, maximumLines, maximumBytes)
     local lines = {}
-    if type(getFileReader) ~= "function" then
+    if not SMBManagerServerStorage.smbAvailable() then
         return lines
     end
     smbClaimsRegistryMigrate(path)
-    local ok, reader = pcall(getFileReader, path, false)
+    local ok, reader = pcall(SMBManagerServerStorage.smbReader, path)
     if not ok or not reader then
         return lines
     end
@@ -266,11 +265,11 @@ local function smbClaimsRegistryReadLines(path, maximumLines, maximumBytes)
 end
 
 local function smbClaimsRegistryAppend(path, line)
-    if type(getFileWriter) ~= "function" or type(line) ~= "string" or #line > SMBManagerServerClaimsRegistry.MAX_TEXT * 8 then
+    if not SMBManagerServerStorage.smbAvailable() or type(line) ~= "string" or #line > SMBManagerServerClaimsRegistry.MAX_TEXT * 8 then
         return false
     end
     smbClaimsRegistryMigrate(path)
-    local ok, writer = pcall(getFileWriter, path, true, true)
+    local ok, writer = pcall(SMBManagerServerStorage.smbWriter, path, true)
     if not ok or not writer then
         return false
     end
@@ -327,7 +326,7 @@ local function smbClaimsRegistrySnapshotRecords(state)
 end
 
 local function smbClaimsRegistryWriteSnapshot(state)
-    if type(getFileWriter) ~= "function" or state.loadError ~= nil then
+    if not SMBManagerServerStorage.smbAvailable() or state.loadError ~= nil then
         return false
     end
     local records = smbClaimsRegistrySnapshotRecords(state)
@@ -335,7 +334,7 @@ local function smbClaimsRegistryWriteSnapshot(state)
     local header = "schema=" .. tostring(SMBManagerServerClaimsRegistry.SCHEMA)
         .. "|revision=" .. tostring(state.revision) .. "|checksum=" .. smbClaimsRegistryHash(body)
     smbClaimsRegistryMigrate(SMBManagerServerClaimsRegistry.SNAPSHOT_FILE)
-    local ok, writer = pcall(getFileWriter, SMBManagerServerClaimsRegistry.SNAPSHOT_FILE, true, false)
+    local ok, writer = pcall(SMBManagerServerStorage.smbWriter, SMBManagerServerClaimsRegistry.SNAPSHOT_FILE, false)
     if not ok or not writer then
         return false
     end
@@ -433,7 +432,7 @@ local function smbClaimsRegistryLoad(state)
     smbClaimsRegistryMigrate(SMBManagerServerClaimsRegistry.JOURNAL_FILE)
     local snapshotPath = SMBManagerServerClaimsRegistry.SNAPSHOT_FILE
     local journalPath = SMBManagerServerClaimsRegistry.JOURNAL_FILE
-    local legacy = type(getFileReader) == "function" and not smbClaimsRegistryExists(snapshotPath) and not smbClaimsRegistryExists(journalPath)
+    local legacy = SMBManagerServerStorage.smbAvailable() and not smbClaimsRegistryExists(snapshotPath) and not smbClaimsRegistryExists(journalPath)
         and (smbClaimsRegistryExists(SMBManagerServerClaimsRegistry.LEGACY_SNAPSHOT_FILE) or smbClaimsRegistryExists(SMBManagerServerClaimsRegistry.LEGACY_JOURNAL_FILE))
     if legacy then
         snapshotPath = SMBManagerServerClaimsRegistry.LEGACY_SNAPSHOT_FILE

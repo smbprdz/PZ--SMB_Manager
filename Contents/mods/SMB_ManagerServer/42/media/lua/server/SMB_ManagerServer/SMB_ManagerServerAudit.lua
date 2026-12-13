@@ -3,6 +3,8 @@
 --  |    __)||  |__)/--|_| (_(_||_|/_
 --                     |
 
+require "SMB_ManagerServer/SMB_ManagerServerStorage"
+
 SMBManagerServerAudit = SMBManagerServerAudit or {} -- Server-only bounded ledger; raw packets and private chat stay out.
 
 SMBManagerServerAudit.SCHEMA = 2 -- Current audit envelope schema.
@@ -1104,7 +1106,7 @@ end
 
 local function smbAuditReadOutboxSession(knownFiles)
     local name = "outbox-session.json"
-    local readerOk, reader = pcall(getFileReader, SMBManagerServerAudit.OUTBOX_SESSION_FILE, false)
+    local readerOk, reader = pcall(SMBManagerServerStorage.smbReader, SMBManagerServerAudit.OUTBOX_SESSION_FILE)
     if not readerOk or not reader then
         if knownFiles[name] == true then
             return nil, "outbox_session_unreadable"
@@ -1431,10 +1433,16 @@ end
 
 local function smbAuditFileList()
     local result = {}
-    if type(listFilesInZomboidLuaDirectory) ~= "function" then
-        return result, "audit_file_list_unavailable"
+    local ok, files = false, nil
+    if SMBManagerServerStorage.smbModern() and type(smbManagerServerAuditFiles) == "function" then
+        ok, files = pcall(smbManagerServerAuditFiles)
     end
-    local ok, files = pcall(listFilesInZomboidLuaDirectory, SMBManagerServerAudit.DIRECTORY)
+    if not ok or files == nil then
+        if not SMBManagerServerStorage.smbAvailable() then
+            return result, "audit_file_list_unavailable"
+        end
+        ok, files = pcall(SMBManagerServerStorage.smbList, SMBManagerServerAudit.DIRECTORY)
+    end
     if not ok or (type(files) ~= "table" and type(files) ~= "userdata") then
         return result, "audit_file_list_failed"
     end
@@ -1563,7 +1571,7 @@ local function smbAuditReadDeliveryReceipts(ledgerPath, budget, knownFiles)
         budget.truncated = true
         return delivered, 0, "delivery_file_budget"
     end
-    local readerOk, reader = pcall(getFileReader, deliveryPath, false)
+    local readerOk, reader = pcall(SMBManagerServerStorage.smbReader, deliveryPath)
     if not readerOk or not reader then
         local deliveryName = string.match(tostring(deliveryPath or ""), "([^/\\]+)$")
         if type(knownFiles) == "table" and knownFiles[deliveryName] == true then
@@ -1639,7 +1647,7 @@ local function smbAuditRecoverCheckpointLedger(marker, knownFiles, budget)
         budget.truncated = true
         return nil, "audit_recovery_file_budget"
     end
-    local readerOk, reader = pcall(getFileReader, ledgerPath, false)
+    local readerOk, reader = pcall(SMBManagerServerStorage.smbReader, ledgerPath)
     if not readerOk or not reader then
         return nil, "audit_recovery_ledger_unreadable"
     end
@@ -2217,7 +2225,7 @@ function SMBManagerServerAudit.smbRecoverModerationPending()
             break
         end
         local _, _, session = smbAuditLedgerParts(names[index])
-        local readerOk, reader = pcall(getFileReader, SMBManagerServerAudit.DIRECTORY .. "/" .. names[index], false)
+        local readerOk, reader = pcall(SMBManagerServerStorage.smbReader, SMBManagerServerAudit.DIRECTORY .. "/" .. names[index])
         if readerOk and reader and session then
             scannedFiles = scannedFiles + 1
             while true do
@@ -2323,7 +2331,7 @@ local function smbAuditReadWindow(limit, sessionId, cursor)
             break
         end
         local relativePath = SMBManagerServerAudit.DIRECTORY .. "/" .. names[index]
-        local readerOk, reader = pcall(getFileReader, relativePath, false)
+        local readerOk, reader = pcall(SMBManagerServerStorage.smbReader, relativePath)
         if readerOk and reader then
             scannedFiles = scannedFiles + 1
             local fileUsed = false
@@ -2562,7 +2570,7 @@ local function smbAuditReadSubjectWindow(limit, subjectKind, subjectRef, relatio
         end
         local _, _, fileSession = smbAuditLedgerParts(names[index])
         local relativePath = SMBManagerServerAudit.DIRECTORY .. "/" .. names[index]
-        local readerOk, reader = pcall(getFileReader, relativePath, false)
+        local readerOk, reader = pcall(SMBManagerServerStorage.smbReader, relativePath)
         if not readerOk or not reader then
             rejectedRecords = rejectedRecords + 1
             scanTruncated = true
@@ -2850,10 +2858,10 @@ local function smbAuditWriteCompanion(path, text)
     if smbAuditWriteFresh(path, text, true) then
         return true
     end
-    if type(getFileWriter) ~= "function" then
+    if not SMBManagerServerStorage.smbAvailable() then
         return false
     end
-    local opened, writer = pcall(getFileWriter, path, true, false)
+    local opened, writer = pcall(SMBManagerServerStorage.smbWriter, path, false)
     if not opened or not writer then
         return false
     end
@@ -2996,7 +3004,7 @@ local function smbAuditRetentionDryRun()
         day = tonumber(day)
         if day and day < cutoff then
             local bytes = 0
-            local readerOk, reader = pcall(getFileReader, SMBManagerServerAudit.DIRECTORY .. "/" .. names[index], false)
+            local readerOk, reader = pcall(SMBManagerServerStorage.smbReader, SMBManagerServerAudit.DIRECTORY .. "/" .. names[index])
             if readerOk and reader then
                 while true do
                     local lineOk, line = pcall(smbAuditReadLine, reader)

@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-0.2.0%20%2F%200.23.0-ff1b8d">
-  <img alt="Game" src="https://img.shields.io/badge/Project%20Zomboid-42.22.2-3a3a3a">
+  <img alt="Version" src="https://img.shields.io/badge/version-0.2.1%20%2F%200.23.1-ff1b8d">
+  <img alt="Game" src="https://img.shields.io/badge/Project%20Zomboid-42.22.2%20%7C%2042.23-3a3a3a">
   <img alt="Requires" src="https://img.shields.io/badge/requires-ZombieBuddy%202.3.4%2B-6a5acd">
   <img alt="License" src="https://img.shields.io/badge/license-GPL--3.0-2fb4ff">
   <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3799968843"><img alt="Steam Workshop" src="https://img.shields.io/badge/Steam%20Workshop-3799968843-1b2838"></a>
@@ -23,7 +23,7 @@
 
 The Workshop item has two mods:
 
-**SMB Manager** (`SMB_Manager`, version 0.2.0), for every player:
+**SMB Manager** (`SMB_Manager`, version 0.2.1), for every player:
 
 - **Mods:** search by name, author or ID, filter, mark favorites, get a load order suggested from dependencies, see
   where active maps overlap, clear missing entries, and read Workshop dates and update notes on the same screen.
@@ -36,7 +36,7 @@ The Workshop item has two mods:
 - **Server profiles:** in Host, copy your active mod list, load order, maps and spawn regions into a server profile, and
   optionally send the profile to your server over SSH.
 
-**SMB Manager Server** (`SMB_ManagerServer`, version 0.23.0), for dedicated servers: player history and live view,
+**SMB Manager Server** (`SMB_ManagerServer`, version 0.23.1), for dedicated servers: player history and live view,
 roles, notes, warnings, kicks and bans, a construction radar, vehicle and protection views, an event director, and a
 protection that blocks some unauthorized cheat commands.
 
@@ -139,7 +139,7 @@ cells) and calls a few game getters on the server to name who did what. It does 
 - Save copies are for solo play.
 - The **Host** button does not run the SMB Manager Server side yet (see Install).
 - Mods installed outside the Workshop must be copied to the server and clients by hand.
-- Tested on Project Zomboid **42.22.2** with ZombieBuddy **2.3.4**.
+- Tested on Project Zomboid **42.22.2** and **42.23** with ZombieBuddy **2.3.4**.
 
 ## Verify it yourself
 
@@ -147,8 +147,8 @@ Both jars in `Contents/` can be rebuilt from `source/` and come out **byte-for-b
 
 | File | SHA-256 | Built by |
 |---|---|---|
-| `Contents/mods/SMB_Manager/42/media/java/SMB_Manager.jar` | `758B7FB6CEE107A146F8639BCE2BD3D2661E1AD15155D419E7633A2C22BFC5E6` | `source/Tools/build_manager.py` |
-| `Contents/mods/SMB_ManagerServer/42/media/java/SMB_ManagerServer.jar` | `3BA59AB4AB3460E5F050598210E8B880362B409AF56F15EA711981D581301640` | `source/Tools/build_manager.py` |
+| `Contents/mods/SMB_Manager/42/media/java/SMB_Manager.jar` | `D9559DD493AD9C4E39C3D7F1ACBFE8CF43C9198105DD3A09CF78E43210FBC6C8` | `source/Tools/build_manager.py` |
+| `Contents/mods/SMB_ManagerServer/42/media/java/SMB_ManagerServer.jar` | `FA7978F65325437BA2A9C2E8AEA1AEDC0C13CA66474478ACFEF3664F600C022B` | `source/Tools/build_manager.py` |
 
 **What you need**
 

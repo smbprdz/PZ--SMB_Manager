@@ -3,6 +3,7 @@
 --  |    __)||  |__)/--|_| (_(_||_|/_
 --                     |
 
+require "SMB_Manager/SMB_ManagerStorage"
 SMBManager = SMBManager or {} -- Shared client namespace for the ModSelector extension.
 
 local SMB_MANAGER_GATE_SOURCE = "SMB_Manager-client" -- Provenance recorded by the Java activation gate.
@@ -274,7 +275,7 @@ local function smbRuntimeSaveKey(saveFolder)
 end
 
 function SMBManager.smbRestoreMarkRead()
-    local reader = getFileReader(SMB_MANAGER_RESTORE_MARK_FILE, false)
+    local reader = SMBManagerStorage.smbReader(SMB_MANAGER_RESTORE_MARK_FILE)
     if not reader then
         return nil
     end
@@ -287,7 +288,7 @@ function SMBManager.smbRestoreMarkRead()
 end
 
 local function smbRuntimeRestoreMarkWrite(text)
-    local writer = getFileWriter(SMB_MANAGER_RESTORE_MARK_FILE, true, false)
+    local writer = SMBManagerStorage.smbWriter(SMB_MANAGER_RESTORE_MARK_FILE)
     if not writer then
         return false
     end

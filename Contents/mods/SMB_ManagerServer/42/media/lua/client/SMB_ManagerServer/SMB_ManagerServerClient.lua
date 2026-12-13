@@ -44,6 +44,7 @@ local SMB_MANAGER_SERVER_HOST_CAPABILITY_TTL_MS = 5000 -- Milliseconds one host 
 
 require "SMB_ManagerServer/SMB_ManagerServerClaims"
 require "SMB_ManagerServer/SMB_ManagerServerSandboxGroups"
+require "SMB_ManagerServer/SMB_ManagerServerStorage"
 
 if type(isServer) == "function" and isServer() then
     return
@@ -586,7 +587,7 @@ function SMBManagerServer.smbOnAddMessage(message)
 end
 
 function SMBManagerServer.smbReadHostCapabilityFile()
-    local reader = getFileReader(SMBManagerServer.HOST_CAPABILITY_FILE, false)
+    local reader = SMBManagerServerStorage.smbReader(SMBManagerServer.HOST_CAPABILITY_FILE)
     if not reader then
         return nil
     end
@@ -596,7 +597,7 @@ function SMBManagerServer.smbReadHostCapabilityFile()
 end
 
 function SMBManagerServer.smbReadHostCapability(fresh)
-    if type(getFileReader) ~= "function" then
+    if not SMBManagerServerStorage.smbAvailable() then
         return nil
     end
     local now = type(getTimestampMs) == "function" and getTimestampMs() or 0

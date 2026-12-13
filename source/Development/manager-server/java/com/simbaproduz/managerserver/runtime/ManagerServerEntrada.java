@@ -28,13 +28,6 @@ public final class ManagerServerEntrada {
             "com.simbaproduz.managerserver";
     private static final String JAR_DO_JOGO = "projectzomboid.jar";
     private static final int MAX_INPUT_BYTES = 1_048_576;
-    private static final Set<String> CERTIFIED_GAME_JAR_SHA256 = Set.of(
-            "80E405A4BFC42F6072E75B3735F458A6514143DA011D3226007DED305A442F44",
-            "E1A69EB743EDE60B213A0FE7F8B83D4FCAB773036D256CC4543A336F3B058A33",
-            "90C54B84EBC160AE053CBEFE30C7713826CA4FDB4934FDE53C9EBDE0FF9892F3",
-            "3C4A7C5F149D784758C6FB5F8FA85F3A21D572E38BC081400E89035F8120D287",
-            "08BCBEFE2C0E1B6EF7993571593D8A8C389A0F9DB0765F9D1E3A61DF9BF49EE9",
-            "99E9D7C5F055CA66DE6BDF8D415734B2DFA9B436FD17762DFD02763F3B5B98FC");
     private static final String PACOTE_PACOTES = "zombie.network.packets.";
     private static final String TIPO_PACOTE = "zombie.network.PacketTypes$PacketType";
     private static final String TIPO_CONEXAO = "zombie.core.raknet.UdpConnection";
@@ -92,39 +85,46 @@ public final class ManagerServerEntrada {
         }
     }
 
+    /**
+     * The Manager Server turns on by what the game has, not by the number of
+     * the build: each group (moderation, inventory, world, vehicle) acts when
+     * every game method its patches use is there with the same parameters, and
+     * the watchdog then checks that the patches really act. The fingerprint of
+     * the game JAR only goes to the log.
+     */
     private static void iniciarAgora() {
         if (!GameServer.server) {
             motivo = "cliente";
             return;
         }
         Path jar = localizarJarDoJogo();
-        if (jar == null) {
-            motivo = "manager_server_game_profile_unavailable";
-            avisar("parado: jar do jogo nao encontrado");
-            return;
-        }
-        String observado;
-        try {
-            observado = sha256(jar);
-        } catch (IOException | NoSuchAlgorithmException erro) {
-            motivo = "manager_server_game_profile_unavailable";
-            avisar("parado: nao li o jar do jogo " + jar + " (" + erro.getClass().getSimpleName() + ")");
-            return;
-        }
-        jogo = observado;
-        compatible = CERTIFIED_GAME_JAR_SHA256.contains(observado);
+        jogo = impressaoDoJogo(jar);
+        int grupos = conferirAlvos(jar);
+        compatible = grupos > 0;
         if (!compatible) {
             motivo = "manager_server_game_profile_mismatch";
-            avisar("parado: jar do jogo fora da lista " + observado);
+            avisar("parado: nenhum grupo tem todos os metodos que os patches usam nesta build do jogo");
             return;
         }
         active = true;
         enabled = false;
         motivo = "ativo";
-        conferirAlvos(jar);
     }
 
-    private static void conferirAlvos(Path jar) {
+    private static String impressaoDoJogo(Path jar) {
+        if (jar == null) {
+            avisar("jar do jogo nao encontrado (so informacao)");
+            return "desconhecido";
+        }
+        try {
+            return sha256(jar);
+        } catch (IOException | NoSuchAlgorithmException | RuntimeException erro) {
+            avisar("nao li o jar do jogo " + jar + " (" + erro.getClass().getSimpleName() + "; so informacao)");
+            return "desconhecido";
+        }
+    }
+
+    private static int conferirAlvos(Path jar) {
         ClassLoader jogoCarregador = GameServer.class.getClassLoader();
         Set<String> faltando = new TreeSet<>();
         Set<String> grupos = new TreeSet<>();
@@ -141,7 +141,9 @@ public final class ManagerServerEntrada {
         vehicleTransformReady = !faltando.contains("veiculo");
         avisar("manager-server.module.activated moduleId=" + MODULE_ID + "; patches do ZombieBuddy; alvos conferidos: "
                 + (ALVOS.length - contarFaltas()) + " de " + ALVOS.length + "; grupos com falta: "
-                + (faltando.isEmpty() ? "nenhum" : faltando) + "; jar do jogo " + jar);
+                + (faltando.isEmpty() ? "nenhum" : faltando) + "; jar do jogo " + jar + " (" + jogo + ")");
+        grupos.removeAll(faltando);
+        return grupos.size();
     }
 
     private static int contarFaltas() {
@@ -277,7 +279,8 @@ public final class ManagerServerEntrada {
     @LuaMethod(name = "smbManagerServerEntradaEstado", global = true)
     public static String smbManagerServerEntradaEstado() {
         vigiar();
-        return "carregador=ZombieBuddy;ativo=" + active + ";ligado=" + enabled + ";motivo=" + motivo
+        return "carregador=ZombieBuddy;ativo=" + active + ";compativel=" + compatible + ";ligado=" + enabled
+                + ";motivo=" + motivo
                 + ";moderacao=" + moderationTransformReady + ";inventario=" + inventoryTransformReady
                 + ";mundo=" + worldTransformReady + ";veiculo=" + vehicleTransformReady + ";jogo=" + jogo
                 + ";batimentos=" + ManagerServerGanchos.batimentos() + ";agiu=" + ManagerServerGanchos.resumo();
@@ -340,6 +343,14 @@ public final class ManagerServerEntrada {
             return "error:inactive";
         }
         return ManagerServerAuditWriter.smbWrite(path, content, append);
+    }
+
+    @LuaMethod(name = "smbManagerServerAuditFiles", global = true)
+    public static ArrayList<String> smbManagerServerAuditFiles() {
+        if (!active) {
+            return null;
+        }
+        return ManagerServerStorage.smbAuditFiles();
     }
 
     @LuaMethod(name = "smbManagerServerAuditArchiveCreate", global = true)

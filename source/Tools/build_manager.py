@@ -91,8 +91,8 @@ def main():
     parser.add_argument('--game-jar', required=True)
     parser.add_argument('--zb-jar', required=True)
     parser.add_argument('--jdk', required=True)
-    parser.add_argument('--version-manager', default='0.2.0')
-    parser.add_argument('--version-server', default='0.23.0')
+    parser.add_argument('--version-manager', default='0.2.1')
+    parser.add_argument('--version-server', default='0.23.1')
     args = parser.parse_args()
     JDK = Path(args.jdk) / 'bin'
     out = Path(args.out)

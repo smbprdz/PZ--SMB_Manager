@@ -3,6 +3,7 @@
 --  |    __)||  |__)/--|_| (_(_||_|/_
 --                     |
 
+require "SMB_Manager/SMB_ManagerStorage"
 SMBManager = SMBManager or {} -- Shared client namespace for the ModSelector extension.
 
 local SMB_MANAGER_TEST_TRIGGER = "SMB_Manager_SelfTest.ini" -- Presence of this file in Lua enables the run.
@@ -287,7 +288,7 @@ function SMBManager.smbSelfTestRun()
 end
 
 local function smbSelfTestOnMainMenuEnter()
-    local reader = getFileReader(SMB_MANAGER_TEST_TRIGGER, false)
+    local reader = SMBManagerStorage.smbReader(SMB_MANAGER_TEST_TRIGGER)
     if not reader then
         return
     end

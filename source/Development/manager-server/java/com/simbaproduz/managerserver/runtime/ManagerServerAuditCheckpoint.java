@@ -9,7 +9,6 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.util.Arrays;
-import zombie.Lua.LuaManager;
 
 final class ManagerServerAuditCheckpoint {
     private static final int MAX_BYTES = 4096;
@@ -21,11 +20,11 @@ final class ManagerServerAuditCheckpoint {
     }
 
     static String smbWrite(String content) {
-        String root = LuaManager.getLuaCacheDir();
-        if (root == null || root.isBlank()) {
+        Path root = ManagerServerStorage.smbRoot();
+        if (root == null) {
             return "error:checkpoint_root_unavailable";
         }
-        return smbWriteAt(Path.of(root), content);
+        return smbWriteAt(root, content);
     }
 
     static String smbWriteAt(Path root, String content) {

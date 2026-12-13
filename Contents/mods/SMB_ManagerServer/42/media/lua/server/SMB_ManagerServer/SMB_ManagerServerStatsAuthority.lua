@@ -3,6 +3,8 @@
 --  |    __)||  |__)/--|_| (_(_||_|/_
 --                     |
 
+require "SMB_ManagerServer/SMB_ManagerServerStorage"
+
 SMBManagerServerStatsAuthority = SMBManagerServerStatsAuthority or {} -- The dedicated server measures every statistic shown as fact.
 local SMB_AUTH = SMBManagerServerStatsAuthority -- Module table.
 SMB_AUTH.byRef = SMB_AUTH.byRef or {} -- Live measurement state per character reference.
@@ -249,10 +251,10 @@ local function smbAuthorityDecode(text)
 end
 
 local function smbAuthorityReadFile(path)
-    if type(getFileReader) ~= "function" then
+    if not SMBManagerServerStorage.smbAvailable() then
         return nil
     end
-    local reached, reader = pcall(getFileReader, path, false)
+    local reached, reader = pcall(SMBManagerServerStorage.smbReader, path)
     if not reached or not reader then
         return nil
     end
@@ -276,7 +278,7 @@ local function smbAuthorityLoad(ref)
 end
 
 local function smbAuthorityWrite(entry, now)
-    if type(getFileWriter) ~= "function" then
+    if not SMBManagerServerStorage.smbAvailable() then
         return false
     end
     local seq = entry.seq + 1
@@ -284,7 +286,7 @@ local function smbAuthorityWrite(entry, now)
     local previous = entry.seq
     entry.seq = seq
     local line = smbAuthorityEncode(entry)
-    local reached, writer = pcall(getFileWriter, path, true, false)
+    local reached, writer = pcall(SMBManagerServerStorage.smbWriter, path, false)
     if not reached or not writer then
         entry.seq = previous
         return false
