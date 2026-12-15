@@ -7,8 +7,8 @@ require "SMB_ManagerServer/SMB_ManagerServerAudit"
 
 SMBManagerServerHealth = SMBManagerServerHealth or {} -- Server health and modset inspection namespace.
 SMBManagerServerHealth.SCHEMA = 1 -- Health payload schema.
-SMBManagerServerHealth.EXPECTED_BUILD = "42.21.0" -- Current stable build validated by the feature pack.
-SMBManagerServerHealth.COMPATIBLE_BUILDS = {["42.20.4"] = true, ["42.21.0"] = true, ["42.22.2"] = true, ["42.23.0-RC1"] = true} -- Builds certified by the release proofs.
+SMBManagerServerHealth.EXPECTED_BUILD = "42.23.0" -- Current stable build validated by the feature pack.
+SMBManagerServerHealth.COMPATIBLE_BUILDS = {["42.20.4"] = true, ["42.21.0"] = true, ["42.22.2"] = true, ["42.23.0-RC1"] = true, ["42.23.0"] = true} -- Builds certified by the release proofs.
 local SMB_MANAGER_HEALTH_MAX_NAMED = 12 -- Names carried in a drift report before it only counts.
 
 local function smbHealthTrim(value)

@@ -394,7 +394,8 @@ function SMBManager.ErrorView.smbSections(info, options)
         local act = smbViewLabel("ErrorDoNothingYet")
         if needs then
             act = smbViewLabel("ErrorDoModStep1") .. "\n"
-                .. smbViewLabel(options.workshop and "ErrorDoModStep2"
+                .. smbViewLabel(options.simba and "ErrorDoModStep2Ticket"
+                    or options.workshop and "ErrorDoModStep2"
                     or "ErrorDoModStep2Local") .. "\n"
                 .. smbViewLabel("ErrorDoModStep3")
         end

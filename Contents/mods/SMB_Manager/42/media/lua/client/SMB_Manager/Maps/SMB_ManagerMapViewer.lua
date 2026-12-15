@@ -8,11 +8,15 @@ require "ISUI/ISPanelJoypad"
 require "ISUI/ISScrollingListBox"
 require "ISUI/ISButton"
 require "ISUI/ISModalDialog"
+require "ISUI/ISModalRichText"
 require "ISUI/Maps/ISMapDefinitions"
 
 SMBManager = SMBManager or {} -- Shared client namespace for the staged spatial map manager.
 SMBManager.mapFootprintCache = SMBManager.mapFootprintCache or {} -- Session cache for immutable installed-map footprints.
 
+local SMB_MANAGER_NOTICE_WIDTH = 450 -- Notice width, the one of the vanilla save notice (MainScreen.displayCheckSavefileModal); the text wraps.
+local SMB_MANAGER_NOTICE_HEIGHT = 120 -- Initial notice height, the vanilla one; the window grows with the text and stays centered.
+local SMB_MANAGER_NOTICE_MARGIN = 40 -- Screen margin the notice never crosses.
 local SMB_MANAGER_MAP_UI_BORDER_SPACING = 10 -- Vanilla spacing used throughout the map viewer.
 local SMB_MANAGER_MAP_FONT_HGT_SMALL = getTextManager():getFontHeight(UIFont.Small) -- Current vanilla small-font height.
 local SMB_MANAGER_MAP_FONT_HGT_MEDIUM = getTextManager():getFontHeight(UIFont.Medium) -- Current vanilla medium-font height.
@@ -1102,7 +1106,32 @@ local function smbMapProblemText(viewer, problem)
     return getText("UI_SMB_Manager_MapViewer_ProblemOrder")
 end
 
+function SMBManager.smbNoticeWindow(text)
+    local screenWidth = getCore():getScreenWidth()
+    local width = math.min(SMB_MANAGER_NOTICE_WIDTH, math.max(1, screenWidth - SMB_MANAGER_NOTICE_MARGIN))
+    local rich = " " .. string.gsub(tostring(text), "\n", " <LINE> ")
+    local notice = ISModalRichText:new(
+        screenWidth / 2 - width / 2,
+        getCore():getScreenHeight() / 2 - SMB_MANAGER_NOTICE_HEIGHT / 2,
+        width, SMB_MANAGER_NOTICE_HEIGHT, rich, false)
+    notice:initialise()
+    notice:addToUIManager()
+    notice:setAlwaysOnTop(true)
+    return notice
+end
+
 local function smbMapShowModal(viewer, text, yesno, callback)
+    if not yesno then
+        local notice = SMBManager.smbNoticeWindow(text)
+        notice:setCapture(true)
+        notice:bringToTop()
+        if viewer.returnJoyfocus then
+            notice.prevFocus = viewer
+            viewer.returnJoyfocus.focus = notice
+            updateJoypadFocus(viewer.returnJoyfocus)
+        end
+        return
+    end
     local screenWidth = math.max(1, getCore():getScreenWidth())
     local screenHeight = math.max(1, getCore():getScreenHeight())
     local width = math.min(460, math.max(1, screenWidth - 20))
@@ -1870,24 +1899,8 @@ function SMB_MANAGER_MAP_VIEWER:smbApplyStaged()
     end
 
     self:closeImmediate()
-    local screenWidth = math.max(1, getCore():getScreenWidth())
-    local screenHeight = math.max(1, getCore():getScreenHeight())
-    local width = math.min(460, math.max(1, screenWidth - 20))
-    local height = math.min(150, math.max(1, screenHeight - 20))
-    local notice = ISModalDialog:new(
-        (screenWidth - width) / 2,
-        (screenHeight - height) / 2,
-        width,
-        height,
-        getText("UI_SMB_Manager_MapViewer_MainAcceptRequired"),
-        false,
-        nil,
-        nil
-    )
-    notice:initialise()
+    local notice = SMBManager.smbNoticeWindow(getText("UI_SMB_Manager_MapViewer_MainAcceptRequired"))
     notice:setCapture(true)
-    notice:setAlwaysOnTop(true)
-    notice:addToUIManager()
     notice:bringToTop()
 end
 

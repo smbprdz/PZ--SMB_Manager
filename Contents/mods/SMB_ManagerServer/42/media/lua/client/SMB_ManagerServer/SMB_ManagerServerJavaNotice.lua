@@ -6,8 +6,8 @@
 SMBManagerServer = SMBManagerServer or {} -- Client live-server namespace.
 
 local SMB_MANAGER_SERVER_JAVA_KEY = "SMB_ManagerServerJava" -- Global mod data key the server fills with the state of its Java part.
-local SMB_MANAGER_SERVER_NOTICE_WIDTH = 520 -- Width of the notice.
-local SMB_MANAGER_SERVER_NOTICE_HEIGHT = 210 -- Height of the notice.
+local SMB_MANAGER_SERVER_NOTICE_WIDTH = 450 -- Width of the notice, the vanilla save notice one.
+local SMB_MANAGER_SERVER_NOTICE_HEIGHT = 120 -- Initial height of the notice; it grows with the text.
 local SMB_ManagerServerNoticeShown = false -- The notice appears once per Lua lifecycle.
 local SMB_ManagerServerNoticePending = nil -- Text key waiting for the player to be in the world.
 local SMB_ManagerServerStateLogged = false -- The not-ready state is logged once per Lua lifecycle.

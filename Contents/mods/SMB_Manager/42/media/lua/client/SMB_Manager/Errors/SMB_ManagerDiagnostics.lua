@@ -123,6 +123,24 @@ function SMBManager.smbDiagnosticsWorkshopByName()
     return named
 end
 
+function SMBManager.smbDiagnosticsIsSimbaMod(name)
+    if type(name) ~= "string" or name == "" then
+        return false
+    end
+    for _, modID in ipairs(SMBManager.smbDiagnosticsActiveIds()) do
+        local found, info = pcall(getModInfoByID, modID)
+        if found and info then
+            local titled, title = pcall(info.getName, info)
+            local signed, author = pcall(info.getAuthor, info)
+            if titled and tostring(title) == name and signed and author
+                    and string.lower(tostring(author)) == "simbaproduz" then
+                return true
+            end
+        end
+    end
+    return false
+end
+
 local function smbDiagnosticsField(info, reader)
     if not info then
         return SMB_MANAGER_DIAGNOSTICS_UNKNOWN

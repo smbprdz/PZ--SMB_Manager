@@ -119,21 +119,7 @@ local function smbManagerShowBackConfirmation(selector)
 end
 
 local function smbManagerShowWorkshopPending(selector)
-    local width = 500
-    local height = 150
-    local modal = ISModalDialog:new(
-        (getCore():getScreenWidth() - width) / 2,
-        (getCore():getScreenHeight() - height) / 2,
-        width,
-        height,
-        getText("UI_SMB_Manager_WorkshopOperationPending"),
-        false,
-        selector,
-        nil
-    )
-    modal:initialise()
-    modal:setAlwaysOnTop(true)
-    modal:addToUIManager()
+    local modal = SMBManager.smbNoticeWindow(getText("UI_SMB_Manager_WorkshopOperationPending"))
     modal:bringToTop()
     if selector.joyfocus then
         modal.prevFocus = selector

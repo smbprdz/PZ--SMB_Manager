@@ -385,22 +385,7 @@ local function smbOrderProblemText(panel, problem)
 end
 
 local function smbOrderShowProblem(panel, problem)
-    local screenWidth = math.max(1, getCore():getScreenWidth())
-    local screenHeight = math.max(1, getCore():getScreenHeight())
-    local width = math.min(420, math.max(1, screenWidth - 20))
-    local height = math.min(160, math.max(1, screenHeight - 20))
-    local modal = ISModalDialog:new(
-        (screenWidth - width) / 2,
-        (screenHeight - height) / 2,
-        width,
-        height,
-        smbOrderProblemText(panel, problem),
-        false,
-        panel,
-        nil
-    )
-    modal:initialise()
-    modal:addToUIManager()
+    local modal = SMBManager.smbNoticeWindow(smbOrderProblemText(panel, problem))
     modal:bringToTop()
 end
 

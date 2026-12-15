@@ -18,10 +18,12 @@ local SMB_MANAGER_ERROR_ROW_HGT = SMB_MANAGER_ERROR_FONT_MEDIUM + 6 -- Row heigh
 local SMB_MANAGER_ERROR_ROW_GAP = 5 -- Gap the vanilla missed mods list keeps between rows.
 local SMB_MANAGER_ERROR_ROW_INSET = 25 -- Left inset the vanilla missed mods list uses.
 local SMB_MANAGER_ERROR_TOP = 68 -- Title plus the compact list filter band.
-local SMB_MANAGER_ERROR_BOTTOM = 90 -- Height the vanilla missed mods window reserves for its footer.
 local SMB_MANAGER_ERROR_BUTTON_W = 100 -- Footer button width in the vanilla missed mods window.
-local SMB_MANAGER_ERROR_BUTTON_H = 30 -- Footer button height in the vanilla missed mods window.
+local SMB_MANAGER_ERROR_BUTTON_BASE = 30 -- Footer button height in the vanilla missed mods window.
+local SMB_MANAGER_ERROR_BUTTON_H = math.max(SMB_MANAGER_ERROR_BUTTON_BASE, getTextManager():getFontHeight(UIFont.Small) + 6) -- Footer button height, or the vanilla BUTTON_HGT of a taller font.
+local SMB_MANAGER_ERROR_BUTTON_PAD = 20 -- Text padding of a vanilla ISTextBox button, UI_BORDER_SPACING on each side.
 local SMB_MANAGER_ERROR_BUTTON_GAP = 10 -- Vanilla parameter spacing between footer buttons.
+local SMB_MANAGER_ERROR_BOTTOM = 60 + SMB_MANAGER_ERROR_BUTTON_H -- Footer band of the vanilla missed mods window, 50 above and 10 below its button.
 local SMB_MANAGER_ERROR_BADGE_SIZE = getTextManager():getFontHeight(UIFont.Small) + 6 -- Exactly the BUTTON_HGT the MainScreen gives its own footer buttons.
 local SMB_MANAGER_ERROR_BADGE_MARGIN = 4 -- Gap kept between the indicator and the right screen edge.
 local SMB_MANAGER_ERROR_BADGE_LIFT = getTextManager():getFontHeight(UIFont.Small) + 40 -- Same bottom offset the MainScreen gives its own footer row.
@@ -42,8 +44,12 @@ local SMB_MANAGER_ERROR_MIN_WIDTH = 220 -- Smallest usable popup on a tiny windo
 local SMB_MANAGER_ERROR_MIN_HEIGHT = 190 -- Keeps footer and one row visible.
 local SMB_MANAGER_ERROR_DETAIL_WIDTH = 640 -- Narrowest popup that fits the four detail buttons.
 local SMB_MANAGER_ERROR_WIDE_BUTTON = 150 -- Footer button width for the long copy labels.
-local SMB_MANAGER_ERROR_TECH_BAND = 30 -- Height of the technical details toggle above the copy note.
-local SMB_MANAGER_ERROR_NOTE_LINE = 16 -- Line pitch of the copy note.
+local SMB_MANAGER_ERROR_TECH_W = 240 -- Narrowest technical details toggle.
+local SMB_MANAGER_ERROR_TECH_BASE = 22 -- Technical details toggle height at the normal font.
+local SMB_MANAGER_ERROR_TECH_H = math.max(SMB_MANAGER_ERROR_TECH_BASE, getTextManager():getFontHeight(UIFont.Small) + 6) -- Technical details toggle height, grown with the font like a vanilla button.
+local SMB_MANAGER_ERROR_TECH_BAND = SMB_MANAGER_ERROR_TECH_H + 8 -- Height of the technical details toggle band above the copy note.
+local SMB_MANAGER_ERROR_NOTE_BASE = 16 -- Line pitch of the copy note at the normal font.
+local SMB_MANAGER_ERROR_NOTE_LINE = math.max(SMB_MANAGER_ERROR_NOTE_BASE, getTextManager():getFontHeight(UIFont.Small)) -- Line pitch of the copy note, never below the font height.
 local SMB_MANAGER_ERROR_COPY_RESET_MS = 3000 -- How long a copy button keeps saying it copied.
 local SMB_MANAGER_ERROR_SHORT_LIMIT = 900 -- Character cap of the Steam comment report.
 
@@ -129,15 +135,73 @@ local function smbErrorInset(width)
         math.floor(width * 0.04)))
 end
 
-local function smbErrorFooterMetrics(width, count, want)
+local function smbErrorButtonNeed(title, copies)
+    local manager = getTextManager()
+    local need = manager:MeasureStringX(UIFont.Small, smbErrorSafeText(title, ""))
+    if copies then
+        need = math.max(need, manager:MeasureStringX(UIFont.Small,
+            smbErrorLabel("ErrorCopied")))
+    end
+    return math.max(SMB_MANAGER_ERROR_BUTTON_W,
+        need + SMB_MANAGER_ERROR_BUTTON_PAD)
+end
+
+local function smbErrorFooterRows(width, buttons)
     width = math.max(1, tonumber(width) or SMB_MANAGER_ERROR_PANEL_WIDTH)
-    count = math.max(1, tonumber(count) or 1)
+    local count = math.max(1, #buttons)
     local gap = math.min(SMB_MANAGER_ERROR_BUTTON_GAP,
         math.max(3, math.floor(width * 0.02)))
-    local button = math.floor((width - 20 - (count - 1) * gap) / count)
-    button = math.max(64, math.min(math.max(SMB_MANAGER_ERROR_BUTTON_W,
-        tonumber(want) or 0), button))
-    return button, gap
+    local room = math.max(1, width - 20)
+    local even = math.max(64, math.min(SMB_MANAGER_ERROR_WIDE_BUTTON,
+        math.floor((room - (count - 1) * gap) / count)))
+    local needs = {}
+    local wide = (count - 1) * gap
+    for index, button in ipairs(buttons) do
+        needs[index] = smbErrorButtonNeed(button.smbTitle or button.title,
+            button.smbKind ~= nil)
+        wide = wide + math.max(needs[index], even)
+    end
+    local rows, row, used = {}, {}, 0
+    for index, button in ipairs(buttons) do
+        local size = math.min(room, wide <= room
+            and math.max(needs[index], even) or needs[index])
+        if #row > 0 and used + gap + size > room then
+            rows[#rows + 1] = row
+            row, used = {}, 0
+        end
+        used = used + (#row > 0 and gap or 0) + size
+        row[#row + 1] = {button = button, width = size}
+    end
+    rows[#rows + 1] = row
+    return rows, gap
+end
+
+local function smbErrorFooterNeed(footer)
+    local total = SMB_MANAGER_ERROR_ROW_INSET * 2
+        + (#footer - 1) * SMB_MANAGER_ERROR_BUTTON_GAP
+    for _, item in ipairs(footer) do
+        total = total + smbErrorButtonNeed(item.title, item.copies)
+    end
+    return total
+end
+
+local function smbErrorFooterWidth()
+    return math.max(smbErrorFooterNeed({{title = smbErrorLabel("ErrorFolder")},
+            {title = getText("UI_Ok")}}),
+        smbErrorFooterNeed({{title = smbErrorLabel("ErrorBack")},
+            {title = smbErrorLabel("ErrorCopy"), copies = true},
+            {title = smbErrorLabel("ErrorCopyFull"), copies = true},
+            {title = smbErrorLabel("ErrorReport")}}))
+end
+
+local function smbErrorTechWidth(width)
+    local manager = getTextManager()
+    local label = smbErrorLabel("ErrorTechnical")
+    local need = math.max(manager:MeasureStringX(UIFont.Small, "+ " .. label),
+        manager:MeasureStringX(UIFont.Small, "- " .. label))
+        + SMB_MANAGER_ERROR_BUTTON_PAD
+    return math.min(math.max(SMB_MANAGER_ERROR_TECH_W, need),
+        math.max(1, width - smbErrorInset(width) * 2))
 end
 
 local function smbErrorEscape(text)
@@ -364,6 +428,17 @@ local function smbErrorWorkshopId(tokens)
     return named[tokens.detail]
 end
 
+local function smbErrorIsSimba(tokens)
+    if tokens.origin ~= "mod" or not tokens.detail or tokens.detail == "" then
+        return false
+    end
+    if type(SMBManager.smbDiagnosticsIsSimbaMod) ~= "function" then
+        return false
+    end
+    local reached, simba = pcall(SMBManager.smbDiagnosticsIsSimbaMod, tokens.detail)
+    return reached and simba == true
+end
+
 local function smbErrorImpactLabel(value)
     if value == "high" then
         return smbErrorLabel("ErrorImpactHigh")
@@ -393,13 +468,17 @@ local function smbErrorSubsystemLabel(value)
     return smbErrorLabel("ErrorSubsystem" .. suffix)
 end
 
-local function smbErrorActionLabel(value)
+local function smbErrorActionLabel(value, simba)
     local known = {inspect_mod_frame = "InspectModFrame",
         check_dependency = "CheckDependency",
         inspect_translation = "InspectTranslation", none = "None",
         identify_mod = "IdentifyMod", verify_game = "VerifyGame",
         collect_context = "CollectContext", fix_tiledef = "FixTileDef"}
-    return smbErrorLabel("ErrorAction" .. (known[value] or "CollectContext"))
+    local suffix = known[value] or "CollectContext"
+    if simba and (suffix == "InspectModFrame" or suffix == "FixTileDef") then
+        suffix = suffix .. "Ticket"
+    end
+    return smbErrorLabel("ErrorAction" .. suffix)
 end
 
 local function smbErrorPrimaryFrame(tokens)
@@ -476,7 +555,7 @@ local function smbErrorTechnical(report, tokens)
             .. " <LINE> <TEXT> " .. reading .. " <LINE> <LINE> "
     end
     text = text .. "<H2> " .. smbErrorLabel("ErrorAction")
-        .. " <LINE> <TEXT> " .. smbErrorActionLabel(tokens.action)
+        .. " <LINE> <TEXT> " .. smbErrorActionLabel(tokens.action, smbErrorIsSimba(tokens))
         .. " <LINE> <LINE> "
     text = text .. "<LINE> <H2> " .. smbErrorLabel("ErrorTrace")
         .. " <LINE> <TEXT> "
@@ -504,7 +583,7 @@ local function smbErrorRich(report, row, technical)
     report = smbErrorSafeText(report, "")
     local info = smbErrorInfo(report, row)
     local what, affect, act = SMBManager.ErrorView.smbSections(info,
-        {workshop = smbErrorWorkshopId(info)})
+        {workshop = smbErrorWorkshopId(info), simba = smbErrorIsSimba(info)})
     local text = "<CENTRE> <H1> "
         .. smbErrorMarkupText(SMBManager.ErrorView.smbRowTitle(info))
         .. " <LINE> <LINE> "
@@ -893,18 +972,29 @@ function SMBManager.ErrorPanel:updateFilterSummary()
 end
 
 function SMBManager.ErrorPanel:smbPlaceFooter(buttons)
-    local count = #buttons
-    if count == 0 then
+    if #buttons == 0 then
         return
     end
-    local buttonWidth, gap = smbErrorFooterMetrics(self.width, count,
-        SMB_MANAGER_ERROR_WIDE_BUTTON)
-    local total = count * buttonWidth + (count - 1) * gap
-    local left = (self.width - total) / 2
-    for index, button in ipairs(buttons) do
-        button:setWidth(buttonWidth)
-        button:setX(left + (index - 1) * (buttonWidth + gap))
+    local rows, gap = smbErrorFooterRows(self.width, buttons)
+    self.smbFooterRows = rows
+    self.smbFooterExtra = (#rows - 1)
+        * (SMB_MANAGER_ERROR_BUTTON_H + SMB_MANAGER_ERROR_BUTTON_GAP)
+    for _, row in ipairs(rows) do
+        local total = (#row - 1) * gap
+        for _, cell in ipairs(row) do
+            total = total + cell.width
+        end
+        local x = (self.width - total) / 2
+        for _, cell in ipairs(row) do
+            cell.button:setWidth(cell.width)
+            cell.button:setX(x)
+            x = x + cell.width + gap
+        end
     end
+end
+
+function SMBManager.ErrorPanel:smbBottom()
+    return SMB_MANAGER_ERROR_BOTTOM + (self.smbFooterExtra or 0)
 end
 
 function SMBManager.ErrorPanel:smbDetailFooter()
@@ -941,14 +1031,9 @@ function SMBManager.ErrorPanel:smbRefreshJoypad()
     end
 end
 
-function SMBManager.ErrorPanel:smbAddButton(index, count, label, action)
-    local buttonWidth, gap = smbErrorFooterMetrics(self.width, count,
-        SMB_MANAGER_ERROR_WIDE_BUTTON)
-    local total = count * buttonWidth + (count - 1) * gap
-    local x = (self.width - total) / 2
-        + (index - 1) * (buttonWidth + gap)
-    local button = ISButton:new(x, self.height - 40,
-        buttonWidth, SMB_MANAGER_ERROR_BUTTON_H, label, self,
+function SMBManager.ErrorPanel:smbAddButton(label, action)
+    local button = ISButton:new(0, self.height - 10 - SMB_MANAGER_ERROR_BUTTON_H,
+        SMB_MANAGER_ERROR_BUTTON_W, SMB_MANAGER_ERROR_BUTTON_H, label, self,
         action)
     button.smbTitle = label
     button:initialise()
@@ -957,12 +1042,15 @@ function SMBManager.ErrorPanel:smbAddButton(index, count, label, action)
     return button
 end
 
-function SMBManager.ErrorPanel:smbFit(height, extra)
+function SMBManager.ErrorPanel:smbFit(height, extra, grow)
     local screenHeight = math.max(SMB_MANAGER_ERROR_MIN_HEIGHT,
         getCore():getScreenHeight() - 40)
+    local ceiling = SMB_MANAGER_ERROR_PANEL_HEIGHT
+        + self:smbBottom() - SMB_MANAGER_ERROR_BOTTOM
+        + SMB_MANAGER_ERROR_BUTTON_H - SMB_MANAGER_ERROR_BUTTON_BASE
+        + (grow or 0)
     height = math.max(SMB_MANAGER_ERROR_MIN_HEIGHT,
-        math.min(height, SMB_MANAGER_ERROR_PANEL_HEIGHT,
-            screenHeight))
+        math.min(height, ceiling, screenHeight))
     if self.height ~= height then
         self:setHeight(height)
     end
@@ -970,9 +1058,18 @@ function SMBManager.ErrorPanel:smbFit(height, extra)
     for _, button in ipairs({self.okButton, self.folderButton,
             self.copyButton, self.copyFullButton, self.reportButton,
             self.backButton}) do
-        button:setY(height - 40)
+        button:setY(height - 10 - SMB_MANAGER_ERROR_BUTTON_H)
     end
-    return height - SMB_MANAGER_ERROR_TOP - SMB_MANAGER_ERROR_BOTTOM
+    local rows = self.smbFooterRows or {}
+    for index, row in ipairs(rows) do
+        local y = height - 10
+            - (#rows - index + 1) * SMB_MANAGER_ERROR_BUTTON_H
+            - (#rows - index) * SMB_MANAGER_ERROR_BUTTON_GAP
+        for _, cell in ipairs(row) do
+            cell.button:setY(y)
+        end
+    end
+    return height - SMB_MANAGER_ERROR_TOP - self:smbBottom()
         - (extra or 0)
 end
 
@@ -982,7 +1079,7 @@ end
 
 function SMBManager.ErrorPanel:smbListHeight()
     return SMB_MANAGER_ERROR_TOP + self:smbListContent()
-        + SMB_MANAGER_ERROR_BOTTOM
+        + self:smbBottom()
 end
 
 function SMBManager.ErrorPanel:showList()
@@ -990,6 +1087,10 @@ function SMBManager.ErrorPanel:showList()
     self.index = nil
     self.group = nil
     self.noteLines = nil
+    local shows = type(isDesktopOpenSupported) == "function"
+        and isDesktopOpenSupported()
+    self:smbPlaceFooter(shows and {self.folderButton, self.okButton}
+        or {self.okButton})
     local inner = self:smbFit(self:smbListHeight())
     self.detail:setVisible(false)
     self.techButton:setVisible(false)
@@ -1000,11 +1101,7 @@ function SMBManager.ErrorPanel:showList()
     self.list:setScrollHeight(self:smbListContent())
     self.list:setYScroll(self.listScroll or 0)
     self.okButton:setVisible(true)
-    local shows = type(isDesktopOpenSupported) == "function"
-        and isDesktopOpenSupported()
     self.folderButton:setVisible(shows)
-    self:smbPlaceFooter(shows and {self.folderButton, self.okButton}
-        or {self.okButton})
     self.copyButton:setVisible(false)
     self.copyFullButton:setVisible(false)
     self.reportButton:setVisible(false)
@@ -1098,6 +1195,8 @@ function SMBManager.ErrorPanel:smbRenderDetail(ok)
     local inset = smbErrorInset(self.width)
     local tokens = ok and smbErrorInfo(self.report, self.group) or {}
     local workshopID = ok and smbErrorWorkshopId(tokens) or nil
+    self.reportButton:setVisible(workshopID ~= nil and not smbErrorIsSimba(tokens))
+    self:smbPlaceFooter(self:smbDetailFooter())
     self.detail:setText(ok and smbErrorRich(self.report, self.group,
         SMBManager.smbErrorTechnicalOpen)
         or ("<CENTRE> <TEXT> " .. smbErrorSafeText(self.report, "")))
@@ -1112,18 +1211,19 @@ function SMBManager.ErrorPanel:smbRenderDetail(ok)
         + #lines * SMB_MANAGER_ERROR_NOTE_LINE
     local inner = self:smbFit(SMB_MANAGER_ERROR_TOP
         + self.detail:getScrollHeight() + SMB_MANAGER_ERROR_ROW_GAP
-        + SMB_MANAGER_ERROR_BOTTOM + band, band)
+        + self:smbBottom() + band, band,
+        SMB_MANAGER_ERROR_TECH_H - SMB_MANAGER_ERROR_TECH_BASE
+        + #lines * (SMB_MANAGER_ERROR_NOTE_LINE - SMB_MANAGER_ERROR_NOTE_BASE))
     self.detail:setHeight(inner)
     self.detail:paginate()
     self.detail:setYScroll(0)
     self.techButton:setVisible(ok and true or false)
+    self.techButton:setWidth(smbErrorTechWidth(self.width))
     self.techButton:setX(inset)
     self.techButton:setY(SMB_MANAGER_ERROR_TOP + inner + 2)
     self.techButton:setTitle((SMBManager.smbErrorTechnicalOpen and "- " or "+ ")
         .. smbErrorLabel("ErrorTechnical"))
     self.noteY = SMB_MANAGER_ERROR_TOP + inner + SMB_MANAGER_ERROR_TECH_BAND
-    self.reportButton:setVisible(workshopID ~= nil)
-    self:smbPlaceFooter(self:smbDetailFooter())
 end
 
 function SMBManager.ErrorPanel:showDetail(name)
@@ -1282,7 +1382,6 @@ function SMBManager.ErrorPanel:createChildren()
     self.list:initialise()
     self.list:instantiate()
 
-    self.list:setAnchorRight(true)
     self.list:addScrollBars()
     self.list:setScrollChildren(true)
     self.list.vscroll.doSetStencil = false
@@ -1310,7 +1409,6 @@ function SMBManager.ErrorPanel:createChildren()
     self.filterSummary = ISLabel:new(summaryX, 37, 20, "", 0.7, 0.7, 0.7, 1,
         UIFont.Small, false)
     self.filterSummary:initialise()
-    self.filterSummary:setAnchorRight(true)
     self.filterSummary:setWidth(math.max(1, self.width - summaryX - inset))
     self:addChild(self.filterSummary)
     self.detail = ISRichTextPanel:new(inset,
@@ -1331,29 +1429,28 @@ function SMBManager.ErrorPanel:createChildren()
         button:initialise()
         button:instantiate()
         button:setFont(UIFont.Small)
-        button:setAnchorRight(true)
-        button:setAnchorLeft(false)
         self:addChild(button)
     end
-    self.techButton = ISButton:new(inset, SMB_MANAGER_ERROR_TOP, 240, 22,
+    self.techButton = ISButton:new(inset, SMB_MANAGER_ERROR_TOP,
+        smbErrorTechWidth(self.width), SMB_MANAGER_ERROR_TECH_H,
         smbErrorLabel("ErrorTechnical"), self, self.onTechnical)
     self.techButton:initialise()
     self.techButton:instantiate()
     self:addChild(self.techButton)
-    self.folderButton = self:smbAddButton(1, 3, smbErrorLabel("ErrorFolder"),
+    self.folderButton = self:smbAddButton(smbErrorLabel("ErrorFolder"),
         self.onFolder)
-    self.okButton = self:smbAddButton(2, 3, getText("UI_Ok"), self.onClose)
-    self.backButton = self:smbAddButton(1, 4, smbErrorLabel("ErrorBack"),
+    self.okButton = self:smbAddButton(getText("UI_Ok"), self.onClose)
+    self.backButton = self:smbAddButton(smbErrorLabel("ErrorBack"),
         self.onBack)
     self.backButton.borderColor = {r = 1, g = 0, b = 0, a = 1}
     self.backButton.textColor = {r = 1, g = 1, b = 1, a = 1}
-    self.copyButton = self:smbAddButton(2, 4, smbErrorLabel("ErrorCopy"),
+    self.copyButton = self:smbAddButton(smbErrorLabel("ErrorCopy"),
         self.onCopy)
     self.copyButton.smbKind = "short"
-    self.copyFullButton = self:smbAddButton(3, 4,
+    self.copyFullButton = self:smbAddButton(
         smbErrorLabel("ErrorCopyFull"), self.onCopy)
     self.copyFullButton.smbKind = "full"
-    self.reportButton = self:smbAddButton(4, 4, smbErrorLabel("ErrorReport"),
+    self.reportButton = self:smbAddButton(smbErrorLabel("ErrorReport"),
         self.onReport)
     self.copyButton:setTooltip(smbErrorLabel("ErrorCopyTooltip"))
     self.copyFullButton:setTooltip(smbErrorLabel("ErrorCopyFullTooltip"))
@@ -1382,7 +1479,8 @@ function SMBManager.ErrorPanel:new()
     local screenWidth = math.max(SMB_MANAGER_ERROR_MIN_WIDTH,
         getCore():getScreenWidth() - 20)
     local width = math.max(SMB_MANAGER_ERROR_MIN_WIDTH,
-        math.min(smbErrorListWidth(), SMB_MANAGER_ERROR_PANEL_WIDTH,
+        math.min(math.max(math.min(smbErrorListWidth(),
+            SMB_MANAGER_ERROR_PANEL_WIDTH), smbErrorFooterWidth()),
             screenWidth))
     local content = smbErrorListContent()
     local height = math.max(SMB_MANAGER_ERROR_MIN_HEIGHT, math.min(
@@ -1408,7 +1506,8 @@ function SMBManager.ErrorPanel:smbResize(rebuildRows)
     local screenWidth = math.max(SMB_MANAGER_ERROR_MIN_WIDTH,
         getCore():getScreenWidth())
     local width = math.max(SMB_MANAGER_ERROR_MIN_WIDTH,
-        math.min(smbErrorListWidth(), SMB_MANAGER_ERROR_PANEL_WIDTH,
+        math.min(math.max(math.min(smbErrorListWidth(),
+            SMB_MANAGER_ERROR_PANEL_WIDTH), smbErrorFooterWidth()),
             math.max(SMB_MANAGER_ERROR_MIN_WIDTH, screenWidth - 20)))
     local listVisible = self.list:isVisible()
     local listScroll = self.list:getYScroll()
@@ -1441,13 +1540,13 @@ function SMBManager.ErrorPanel:smbResize(rebuildRows)
     self.prevButton:setX(self.nextButton.x - step - 4)
     self.prevButton:setWidth(step)
     if listVisible then
+        local shows = self.folderButton:isVisible()
+        self:smbPlaceFooter(shows and {self.folderButton, self.okButton}
+            or {self.okButton})
         local inner = self:smbFit(self:smbListHeight())
         self.list:setHeight(inner)
         self.list:setScrollHeight(self:smbListContent())
         self.list:setYScroll(listScroll)
-        local shows = self.folderButton:isVisible()
-        self:smbPlaceFooter(shows and {self.folderButton, self.okButton}
-            or {self.okButton})
     else
         self:smbRenderDetail(self.detailOk)
         self.detail:setYScroll(detailScroll)

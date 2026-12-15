@@ -638,6 +638,6 @@
     "UI_SMB_ManagerServer_StaffBootstrapTooltip": "Confirm your account as this server's first SMB owner. Grants all seven SMB permissions once.",
     "UI_SMB_ManagerServer_StaffBootstrapPrompt": "Become this server's first SMB owner?\nYour account receives all seven SMB permissions.\nVanilla permissions still apply.\nThis setup can run only once.",
     "UI_SMB_ManagerServer_StaffBootstrapHint": "Set up the first SMB administrator using the staff button.",
-    "UI_SMB_ManagerServer_HostNotSupported": "ZombieBuddy does not support the Host button yet, so the server side of SMB Manager Server is not running in this game: the audit trail and the live server panels stay off. Single player and dedicated servers work normally.",
+    "UI_SMB_ManagerServer_HostNotSupported": "The server side of SMB Manager Server isn't running on the Host button server in this session: the audit trail and the live server panels stay off. If you didn't turn this off on purpose, open a ticket at simbaproduz.com/ticket and send your console.txt file.",
     "UI_SMB_ManagerServer_JavaStopped": "The server side of SMB Manager Server stopped acting: the changes ZombieBuddy applies on the server are not running. The audit trail and live panels of this server are incomplete. Check the server console."
 }

@@ -638,6 +638,6 @@
     "UI_SMB_ManagerServer_StaffBootstrapTooltip": "Confirme sua conta como primeiro admin SMB deste servidor. Concede as sete permissões SMB uma única vez.",
     "UI_SMB_ManagerServer_StaffBootstrapPrompt": "Assumir o primeiro admin SMB deste servidor?\nSua conta receberá as sete permissões SMB.\nAs permissões do jogo continuam valendo.\nEsta configuração só pode ser feita uma vez.",
     "UI_SMB_ManagerServer_StaffBootstrapHint": "Inicie o primeiro admin SMB pelo botão da equipe.",
-    "UI_SMB_ManagerServer_HostNotSupported": "O ZombieBuddy ainda não funciona no botão Hospedar, então a parte de servidor do SMB Manager Server não está rodando neste jogo: a trilha de auditoria e os painéis ao vivo do servidor ficam desligados. O jogo solo e os servidores dedicados funcionam normalmente.",
+    "UI_SMB_ManagerServer_HostNotSupported": "A parte de servidor do SMB Manager Server não está rodando no servidor do botão Hospedar nesta sessão: a trilha de auditoria e os painéis ao vivo do servidor ficam desligados. Se você não desligou isso de propósito, abra um ticket em simbaproduz.com/ticket e mande o arquivo console.txt.",
     "UI_SMB_ManagerServer_JavaStopped": "A parte de servidor do SMB Manager Server parou de agir: as alterações que o ZombieBuddy aplica no servidor não estão rodando. A trilha de auditoria e os painéis ao vivo deste servidor estão incompletos. Veja o console do servidor."
 }
